@@ -6,6 +6,8 @@ fails closed when the pinned checkout is not installed.
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path
 from typing import Any, Callable
 
 from training.backends.base import (
@@ -33,13 +35,31 @@ class ProtenixModelNotLoaded(RuntimeError):
     """Import succeeded, or was injected, but no full model is loaded."""
 
 
+def pinned_checkout() -> Path:
+    """Repository path of the gitlink, whether or not its dependencies import."""
+    return Path(__file__).resolve().parents[3] / SUBMODULE_PATH
+
+
 def import_protenix_training_api() -> dict[str, Any]:
-    """Import the symbols WP2 will call. Failure names the pinned commit."""
+    """Import the symbols WP2 will call. Failure names the pinned commit.
+
+    The pinned checkout is put on ``sys.path`` when it is present. Import still
+    fails closed until that checkout's runtime, including torch, is installed.
+    This function does not construct the model.
+    """
+    checkout = pinned_checkout()
+    if checkout.is_dir():
+        checkout_path = str(checkout)
+        if checkout_path not in sys.path:
+            sys.path.insert(0, checkout_path)
     try:
         from protenix.model.loss import ProtenixLoss
         from protenix.model.protenix import Protenix
     except ImportError as exc:
-        raise ProtenixNotInstalled(INSTALL_HINT) from exc
+        detail = INSTALL_HINT
+        if checkout.is_dir():
+            detail += f" Pinned checkout exists at {checkout}, import failed: {exc}."
+        raise ProtenixNotInstalled(detail) from exc
     return {"Protenix": Protenix, "ProtenixLoss": ProtenixLoss}
 
 

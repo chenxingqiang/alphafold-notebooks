@@ -328,6 +328,7 @@ S4 的分布式字段标记为后续的 FSDP 与 pair sharding。本阶段的 `T
 | 工作包 | 内容 |
 |--------|------|
 | WP1b | 用上游预处理脚本生成 D0（约 10K）清单，并复查同源泄漏 |
-| WP2 | 真正的 `training_step`、EMA、单进程数值回归、DDP 启动脚本。八卡 step time 只在目标集群记录 |
+| WP2a | 已落地：step 循环、EMA 数值更新、`torchrun` 参数、以及固定 checkout 的导入探测。不构造全模型 |
+| WP2b | 真正的 Protenix 前向、损失反传、单进程数值回归、八卡 DDP。step time 只在目标集群记录 |
 | WP4 | 368M → 500M → 700M → 1B 的实测参数量、显存和验证指标 |
 | WP5 | FSDP 与 SFM-Kernel。优化目标是完整模型 step time |

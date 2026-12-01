@@ -45,8 +45,9 @@
 ### Structure training platform
 
 - [x] WP0/WP1a Protenix training contract (`training/`, pinned upstream `85767b8`)
+- [x] WP2a step loop, EMA, torchrun argv, and pinned-checkout import probe
 - [ ] WP1b D0 preprocess: 10K structures into a manifest
-- [ ] WP2 native Protenix training step, single process and 8×A800 DDP
+- [ ] WP2b native Protenix forward, single process and 8×A800 DDP
 - [ ] WP4 parameter scaling curve from 368M toward 1B
 - [ ] WP5 FSDP and SFM-Kernel measured on full-model step time
 
