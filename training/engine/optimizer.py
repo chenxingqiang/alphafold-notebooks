@@ -39,6 +39,8 @@ def validate_trainable_policy(policy: TrainablePolicy) -> None:
             )
     if policy.strategy == "selective" and not policy.groups:
         raise ConfigError("selective training requires at least one parameter group")
+    if policy.strategy == "selective" and any(not pattern.strip() for pattern, _ in policy.groups):
+        raise ConfigError("selective training patterns must be non-empty")
 
 
 def apply_trainable_policy(model: Any, policy: TrainablePolicy) -> None:

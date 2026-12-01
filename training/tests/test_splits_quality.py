@@ -2,6 +2,8 @@
 
 import pytest
 
+from training.data.manifest import ManifestError
+from training.data.policy import PolicyError
 from training.data.quality import sample_loss_weight, summarize_weights
 from training.data.splits import (
     LeakageError,
@@ -140,3 +142,12 @@ def test_distillation_weight_tracks_teacher_confidence():
     assert missing_weight.kind == "missing_confidence"
     summary = summarize_weights([experimental, low, high, missing], lambda_d=0.5)
     assert summary["missing_confidence_count"] == 1
+    with pytest.raises(PolicyError, match="quality_weight"):
+        sample_loss_weight(make_record(quality_weight=-1.0), lambda_d=0.5)
+    with pytest.raises(PolicyError, match="lambda_d"):
+        sample_loss_weight(low, lambda_d=-0.1)
+    with pytest.raises(ManifestError, match="duplicate sample_id"):
+        assign_splits(
+            [make_record(sample_id="dup"), make_record(sample_id="dup")],
+            POLICY,
+        )

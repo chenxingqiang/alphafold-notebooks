@@ -25,6 +25,12 @@ class StructureBatch:
 
 @dataclass
 class TrainStepResult:
+    """Logged step result.
+
+    ``loss`` is a Python float. This release has no backward pass; WP2's
+    trainer keeps the autograd tensor at the call site that invokes the optimizer.
+    """
+
     loss: float
     loss_components: dict[str, float]
     label_dict: dict[str, Any]

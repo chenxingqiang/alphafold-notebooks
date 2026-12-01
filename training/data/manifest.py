@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable, Mapping
@@ -10,6 +12,32 @@ from typing import Any, Iterable, Mapping
 
 class ManifestError(ValueError):
     """A sample document does not match the manifest schema."""
+
+
+_NESTED_TOP = {
+    "sample_id",
+    "source",
+    "structure",
+    "sequence",
+    "structure_group_id",
+    "features",
+    "quality",
+    "provenance",
+    "split",
+    "dataset_version",
+}
+_SOURCE_FIELDS = {"type", "database", "release_date"}
+_STRUCTURE_FIELDS = {"format", "path", "assembly_id"}
+_SEQUENCE_FIELDS = {"hash", "cluster_id", "structure_cluster_id"}
+_FEATURE_FIELDS = {"msa", "template", "msa_version", "template_version"}
+_QUALITY_FIELDS = {"resolution", "confidence", "quality_weight"}
+_PROVENANCE_FIELDS = {
+    "teacher",
+    "teacher_version",
+    "teacher_confidence",
+    "license_id",
+    "license",
+}
 
 
 @dataclass(frozen=True)
@@ -98,29 +126,33 @@ class SampleRecord:
 
     @classmethod
     def _from_nested(cls, data: Mapping[str, Any]) -> "SampleRecord":
-        source = data["source"]
-        structure = data["structure"]
-        sequence = data["sequence"]
-        features = data.get("features") or {}
-        quality = data.get("quality") or {}
-        provenance = data.get("provenance") or {}
+        _reject_unknown(data, _NESTED_TOP, "sample")
+        source = _mapping(_need(data, "source", "sample"), "source")
+        structure = _mapping(_need(data, "structure", "sample"), "structure")
+        sequence = _mapping(_need(data, "sequence", "sample"), "sequence")
+        features = _optional_mapping(data, "features", _FEATURE_FIELDS)
+        quality = _optional_mapping(data, "quality", _QUALITY_FIELDS)
+        provenance = _optional_mapping(data, "provenance", _PROVENANCE_FIELDS)
+        _reject_unknown(source, _SOURCE_FIELDS, "source")
+        _reject_unknown(structure, _STRUCTURE_FIELDS, "structure")
+        _reject_unknown(sequence, _SEQUENCE_FIELDS, "sequence")
         if "teacher_confidence" in provenance:
             confidence = provenance["teacher_confidence"]
         else:
             confidence = quality.get("confidence")
         license_id = provenance.get("license_id", provenance.get("license"))
         return cls(
-            sample_id=data["sample_id"],
-            source_type=source["type"],
-            database=source["database"],
-            release_date=source["release_date"],
-            structure_format=structure["format"],
-            structure_path=structure["path"],
+            sample_id=_need(data, "sample_id", "sample"),
+            source_type=_need(source, "type", "source"),
+            database=_need(source, "database", "source"),
+            release_date=_need(source, "release_date", "source"),
+            structure_format=_need(structure, "format", "structure"),
+            structure_path=_need(structure, "path", "structure"),
             assembly_id=structure.get("assembly_id"),
-            sequence_hash=sequence["hash"],
-            sequence_cluster_id=sequence["cluster_id"],
-            structure_cluster_id=sequence["structure_cluster_id"],
-            structure_group_id=data["structure_group_id"],
+            sequence_hash=_need(sequence, "hash", "sequence"),
+            sequence_cluster_id=_need(sequence, "cluster_id", "sequence"),
+            structure_cluster_id=_need(sequence, "structure_cluster_id", "sequence"),
+            structure_group_id=_need(data, "structure_group_id", "sample"),
             msa_path=features.get("msa"),
             template_path=features.get("template"),
             msa_version=features.get("msa_version"),
@@ -132,18 +164,47 @@ class SampleRecord:
             teacher_version=provenance.get("teacher_version"),
             license_id=license_id,
             split=data.get("split"),
-            dataset_version=data["dataset_version"],
+            dataset_version=_need(data, "dataset_version", "sample"),
         )
 
 
+def require_unique_sample_ids(records: Iterable[SampleRecord]) -> None:
+    """Reject a manifest whose rows would overwrite each other."""
+    seen: set[str] = set()
+    for record in records:
+        if record.sample_id in seen:
+            raise ManifestError(f"duplicate sample_id {record.sample_id}")
+        seen.add(record.sample_id)
+
+
 def write_jsonl(path: str | Path, records: Iterable[SampleRecord]) -> None:
-    """Write one canonical JSON object per line."""
+    """Write one canonical JSON object per line, replacing the file atomically."""
+    materialized = list(records)
+    require_unique_sample_ids(materialized)
     destination = Path(path)
+    if destination.is_symlink():
+        raise ManifestError(f"{destination} is a symlink")
     lines = [
         json.dumps(record.to_dict(), ensure_ascii=False, separators=(",", ":"))
-        for record in records
+        for record in materialized
     ]
-    destination.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+    text = "\n".join(lines) + ("\n" if lines else "")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporary_name = tempfile.mkstemp(
+        dir=destination.parent,
+        prefix=f".{destination.name}.",
+        suffix=".tmp",
+    )
+    temporary = Path(temporary_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, destination)
+    except Exception:
+        temporary.unlink(missing_ok=True)
+        raise
 
 
 def read_jsonl(path: str | Path) -> list[SampleRecord]:
@@ -157,5 +218,40 @@ def read_jsonl(path: str | Path) -> list[SampleRecord]:
             payload = json.loads(line)
         except json.JSONDecodeError as exc:
             raise ManifestError(f"line {line_number}: {exc}") from exc
-        records.append(SampleRecord.from_dict(payload))
+        try:
+            record = SampleRecord.from_dict(payload)
+        except ManifestError as exc:
+            raise ManifestError(f"line {line_number}: {exc}") from exc
+        records.append(record)
+    require_unique_sample_ids(records)
     return records
+
+
+def _need(data: Mapping[str, Any], key: str, owner: str) -> Any:
+    if key not in data:
+        raise ManifestError(f"missing {owner}.{key}")
+    return data[key]
+
+
+def _mapping(value: Any, owner: str) -> Mapping[str, Any]:
+    if not isinstance(value, Mapping):
+        raise ManifestError(f"{owner} must be an object")
+    return value
+
+
+def _optional_mapping(
+    data: Mapping[str, Any],
+    key: str,
+    allowed: set[str],
+) -> Mapping[str, Any]:
+    if key not in data or data[key] is None:
+        return {}
+    value = _mapping(data[key], key)
+    _reject_unknown(value, allowed, key)
+    return value
+
+
+def _reject_unknown(data: Mapping[str, Any], allowed: set[str], owner: str) -> None:
+    unknown = set(data) - allowed
+    if unknown:
+        raise ManifestError(f"unknown {owner} fields: {sorted(unknown)}")

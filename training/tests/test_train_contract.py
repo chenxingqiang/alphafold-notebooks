@@ -24,6 +24,7 @@ from training.engine.optimizer import (
     TrainablePolicy,
     apply_trainable_policy,
     build_adamw_param_groups,
+    validate_trainable_policy,
 )
 from training.tests.support import make_config
 
@@ -125,6 +126,20 @@ def test_lora_and_confidence_weights_are_gated():
 def test_v2_initialization_path_is_rejected():
     with pytest.raises(PolicyError, match="forbidden"):
         make_config(initialize_from_pretrained="runs/protenix-v2.pt")
+    with pytest.raises(ConfigError, match="protenix_base_default_v1.0.0"):
+        make_config(model_name="protenix_base_20250630_v1.0.0")
+
+
+def test_empty_selective_pattern_is_rejected():
+    with pytest.raises(ConfigError, match="non-empty"):
+        validate_trainable_policy(
+            TrainablePolicy(
+                strategy="selective",
+                learning_rate=1e-4,
+                weight_decay=0.01,
+                groups=((" ", 1e-4),),
+            )
+        )
 
 
 def test_adamw_groups_respect_requires_grad_and_substring_lr():
@@ -245,6 +260,72 @@ def test_checkpoint_file_sets_keep_resume_and_init_apart(tmp_path):
                 blobs={"optimizer": b"optimizer"},
             ),
         )
+
+
+def _resume_bundle(config, provenance, step: int) -> CheckpointBundle:
+    state = dict(provenance)
+    return CheckpointBundle(
+        purpose="resume_training",
+        provenance=state,
+        training_state={"global_step": step, "epoch": 1},
+        data_manifest={"dataset_version": "D1", "sample_ids": ["a"]},
+        config=config,
+        weights={"w": [1.0]},
+        ema_weights={"w": [1.0]},
+        blobs={
+            "optimizer": b"optimizer",
+            "scheduler": b"scheduler",
+            "rng": b"rng",
+            "sampler": b"sampler",
+        },
+    )
+
+
+def test_checkpoint_keeps_a_complete_directory(tmp_path):
+    config = make_config()
+    provenance = {
+        "git_commit": "abc123",
+        "upstream_protenix_commit": "85767b811c40ed46e73a9b39519cf6bfca8701ba",
+        "dataset_version": "D1",
+        "model_name": config.model_name,
+        "parameter_count": 368_480_000,
+        "seed": 0,
+        "step": 4,
+    }
+    incomplete = dict(provenance)
+    del incomplete["git_commit"]
+    missing = tmp_path / "missing"
+    with pytest.raises(ConfigError, match="provenance"):
+        write_checkpoint(missing, _resume_bundle(config, incomplete, 1))
+    assert not missing.exists()
+
+    resume = tmp_path / "resume"
+    write_checkpoint(resume, _resume_bundle(config, provenance, 4))
+    with pytest.raises(ConfigError, match="step 4"):
+        write_checkpoint(resume, _resume_bundle(config, provenance, 3))
+    assert read_training_state(resume)["global_step"] == 4
+
+    target = tmp_path / "target"
+    target.mkdir()
+    (target / "keep").write_text("safe", encoding="utf-8")
+    link = tmp_path / "link"
+    link.symlink_to(target, target_is_directory=True)
+    with pytest.raises(ConfigError, match="symlink"):
+        write_checkpoint(link, _resume_bundle(config, provenance, 1))
+    assert (target / "keep").read_text(encoding="utf-8") == "safe"
+
+
+def test_quoted_false_is_not_a_boolean(tmp_path):
+    source = (ROOT / "training/configs/models/protenix_base_default_v1.0.0.yaml").read_text(
+        encoding="utf-8"
+    )
+    path = tmp_path / "card.yaml"
+    path.write_text(
+        source.replace("weights_redistributable: true", 'weights_redistributable: "false"'),
+        encoding="utf-8",
+    )
+    with pytest.raises(ConfigError, match="weights_redistributable"):
+        load_model_card(path)
 
 
 class RecordingBackend:

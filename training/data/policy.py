@@ -18,6 +18,9 @@ FORBIDDEN_MODEL_NAMES = frozenset(
         "protenixv2",
     }
 )
+APPROVED_BASELINE = "protenix_base_default_v1.0.0"
+# Same parameter count as the baseline, with a 2025-06-30 wwPDB cutoff.
+DATA_REFRESH_MODEL = "protenix_base_20250630_v1.0.0"
 
 
 class PolicyError(ValueError):
@@ -32,25 +35,55 @@ def canonicalize_model_name(name: str) -> str:
     return lowered
 
 
-def _name_candidates(name: str) -> set[str]:
-    path = Path(name)
-    return {
-        canonicalize_model_name(name),
-        canonicalize_model_name(path.name),
-        canonicalize_model_name(path.stem),
-    }
+def _tokens(name: str) -> list[str]:
+    """Every path component, plus the stem of each component."""
+    tokens: list[str] = []
+    for part in (name, *Path(name).parts):
+        if part in {"", ".", "/", "\\"}:
+            continue
+        tokens.append(canonicalize_model_name(part))
+        stem = Path(part).stem
+        if stem and stem != part:
+            tokens.append(canonicalize_model_name(stem))
+    return tokens
+
+
+def _matches_name(token: str, identity: str) -> bool:
+    canonical = canonicalize_model_name(identity)
+    return (
+        token == canonical
+        or token.startswith(canonical + "-")
+        or token.startswith(canonical + ".")
+    )
 
 
 def is_forbidden_model_name(name: str) -> bool:
-    return bool(_name_candidates(name) & FORBIDDEN_MODEL_NAMES)
+    """True for AlphaFold 3 and Protenix-v2, including version suffixes and path parts."""
+    return any(
+        _matches_name(token, forbidden)
+        for token in _tokens(name)
+        for forbidden in FORBIDDEN_MODEL_NAMES
+    )
+
+
+def is_data_refresh_model(name: str) -> bool:
+    return any(_matches_name(token, DATA_REFRESH_MODEL) for token in _tokens(name))
+
+
+def is_approved_baseline(name: str) -> bool:
+    return canonicalize_model_name(name) == canonicalize_model_name(APPROVED_BASELINE)
 
 
 def validate_weight_source(name: str) -> None:
-    """Reject AlphaFold 3 and Protenix-v2 weights as init or teacher sources."""
+    """Reject AlphaFold 3, Protenix-v2, and the 2025 data-refresh checkpoint."""
     if is_forbidden_model_name(name):
         raise PolicyError(
             f"forbidden weight source {name!r}: AlphaFold 3 outputs and "
             "Protenix-v2 weights cannot initialize or teach this model"
+        )
+    if is_data_refresh_model(name):
+        raise PolicyError(
+            f"{name!r} is the 2025-06-30 data refresh, not the 2021-09-30 baseline"
         )
 
 

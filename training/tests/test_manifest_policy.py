@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from training.data.manifest import SampleRecord, read_jsonl, write_jsonl
+from training.data.manifest import ManifestError, SampleRecord, read_jsonl, write_jsonl
 from training.data.policy import PolicyError, validate_sample, validate_weight_source
 from training.tests.support import make_record
 
@@ -103,3 +103,35 @@ def test_weight_source_policy_matches_the_model_card():
         validate_weight_source("checkpoints/protenix_v2.pt")
     with pytest.raises(PolicyError, match="forbidden"):
         validate_weight_source("alphafold3")
+    with pytest.raises(PolicyError, match="forbidden"):
+        validate_weight_source("runs/protenix-v2/pretrained.pt")
+    with pytest.raises(PolicyError, match="forbidden"):
+        validate_sample(
+            make_record(
+                source_type="distillation",
+                database="distill",
+                teacher_model="AlphaFold3-v3.0.4",
+                teacher_version="v3.0.4",
+                teacher_confidence=0.4,
+                license_id="recorded",
+            )
+        )
+    with pytest.raises(PolicyError, match="2025-06-30"):
+        validate_weight_source("protenix_base_20250630_v1.0.0")
+
+
+def test_duplicate_sample_ids_and_unknown_nested_fields_are_rejected(tmp_path):
+    path = tmp_path / "samples.jsonl"
+    with pytest.raises(ManifestError, match="duplicate sample_id"):
+        write_jsonl(path, [make_record(sample_id="same"), make_record(sample_id="same")])
+    assert not path.exists()
+
+    payload = dict(NESTED)
+    payload["quality"] = dict(NESTED["quality"], quality_weigth=3.0)
+    with pytest.raises(ManifestError, match="unknown quality fields"):
+        SampleRecord.from_dict(payload)
+
+    broken = dict(NESTED)
+    broken["source"] = {"type": "experimental", "release_date": "2020-01-15"}
+    with pytest.raises(ManifestError, match="missing source.database"):
+        SampleRecord.from_dict(broken)

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 from training.data.manifest import SampleRecord
+from training.data.policy import PolicyError
 
 
 @dataclass(frozen=True)
@@ -22,13 +24,22 @@ def sample_loss_weight(record: SampleRecord, lambda_d: float) -> SampleWeight:
     teacher confidence is a zero weight and is counted separately from a
     confidence that is present but clips to zero.
     """
+    distillation_scale = _finite_nonnegative(lambda_d, "lambda_d")
+    quality_weight = _finite_nonnegative(record.quality_weight, "quality_weight")
     if record.source_type == "experimental":
-        return SampleWeight(record.sample_id, float(record.quality_weight), "experimental")
+        return SampleWeight(record.sample_id, quality_weight, "experimental")
     if record.teacher_confidence is None:
         return SampleWeight(record.sample_id, 0.0, "missing_confidence")
     confidence = min(1.0, max(0.0, float(record.teacher_confidence)))
-    weight = float(lambda_d) * confidence * float(record.quality_weight)
+    weight = distillation_scale * confidence * quality_weight
     return SampleWeight(record.sample_id, weight, "distillation")
+
+
+def _finite_nonnegative(value: float, name: str) -> float:
+    number = float(value)
+    if not math.isfinite(number) or number < 0:
+        raise PolicyError(f"{name} must be finite and nonnegative")
+    return number
 
 
 def summarize_weights(records: list[SampleRecord], lambda_d: float) -> dict:

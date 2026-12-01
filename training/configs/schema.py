@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from training.configs.yaml_util import load_yaml
-from training.data.policy import validate_weight_source
+from training.data.policy import APPROVED_BASELINE, is_approved_baseline, validate_weight_source
 from training.engine.optimizer import TrainablePolicy, validate_trainable_policy
 from training.errors import ConfigError
 
@@ -125,13 +125,16 @@ def load_phase1(path: str | Path) -> dict[str, TrainingConfig]:
 
 def load_model_card(path: str | Path) -> ModelCard:
     document = load_yaml(Path(path).read_text(encoding="utf-8"))
+    redistributable = document["weights_redistributable"]
+    if not isinstance(redistributable, bool):
+        raise ConfigError("weights_redistributable must be a boolean")
     return ModelCard(
         name=document["name"],
         parameter_count=int(document["parameter_count"]),
         parameter_count_millions=float(document["parameter_count_millions"]),
         wwpdb_cutoff=document["wwpdb_cutoff"],
         license=document["license"],
-        weights_redistributable=bool(document["weights_redistributable"]),
+        weights_redistributable=redistributable,
         upstream_commit=document["upstream_commit"],
         c_s=int(document["c_s"]),
         c_z=int(document["c_z"]),
@@ -202,6 +205,10 @@ def validate_training_config(config: TrainingConfig) -> TrainingConfig:
         raise ConfigError(f"unsupported precision {config.precision!r}")
     if config.backend != "protenix":
         raise ConfigError("this release only validates the protenix backend")
+    if not is_approved_baseline(config.model_name):
+        raise ConfigError(
+            f"this release trains {APPROVED_BASELINE}; got {config.model_name!r}"
+        )
     validate_weight_source(config.model_name)
     if config.initialize_from_pretrained:
         validate_weight_source(config.initialize_from_pretrained)

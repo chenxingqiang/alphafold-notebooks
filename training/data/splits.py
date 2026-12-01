@@ -6,7 +6,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
 
-from training.data.manifest import SampleRecord
+from training.data.manifest import ManifestError, SampleRecord, require_unique_sample_ids
 
 
 class LeakageError(ValueError):
@@ -39,6 +39,7 @@ def assign_splits(
     homologs. A structure group whose members would otherwise fall into
     different splits is marked ``excluded_conflict``.
     """
+    require_unique_sample_ids(records)
     train_cutoff = date.fromisoformat(policy.train_cutoff)
     valid_cutoff = date.fromisoformat(policy.valid_cutoff)
     if train_cutoff >= valid_cutoff:
@@ -100,6 +101,12 @@ def assert_no_homology_leakage(
     ``excluded_conflict`` is not a training or evaluation split, so a complex
     removed from the pools does not count as leakage.
     """
+    require_unique_sample_ids(records)
+    seen_assignments: set[str] = set()
+    for assignment in assignments:
+        if assignment.sample_id in seen_assignments:
+            raise ManifestError(f"duplicate sample_id {assignment.sample_id}")
+        seen_assignments.add(assignment.sample_id)
     split_by_id = {assignment.sample_id: assignment.split for assignment in assignments}
     seen: dict[str, set[str]] = defaultdict(set)
     for record in records:

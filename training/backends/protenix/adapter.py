@@ -76,6 +76,8 @@ class ProtenixBackend:
             label_dict=label,
             mode="train",
         )
+        # The logged loss is numeric. WP2 applies ``backward`` to the tensor
+        # returned by the loss module before this conversion.
         return TrainStepResult(
             loss=_as_float(loss),
             loss_components={key: _as_float(value) for key, value in dict(components).items()},
