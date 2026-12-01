@@ -40,3 +40,6 @@
 [submodule "boltz/ref-src/boltzina"]
 	path = boltz/ref-src/boltzina
 	url = https://github.com/ohuelab/boltzina.git
+[submodule "protenix/ref-src/protenix-official"]
+	path = protenix/ref-src/protenix-official
+	url = https://github.com/bytedance/Protenix.git

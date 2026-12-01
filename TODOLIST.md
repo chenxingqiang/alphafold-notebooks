@@ -44,7 +44,7 @@
 
 ### Structure training platform
 
-- [ ] WP0/WP1a Protenix training contract (`training/`, pinned upstream `85767b8`)
+- [x] WP0/WP1a Protenix training contract (`training/`, pinned upstream `85767b8`)
 - [ ] WP1b D0 preprocess: 10K structures into a manifest
 - [ ] WP2 native Protenix training step, single process and 8×A800 DDP
 - [ ] WP4 parameter scaling curve from 368M toward 1B
