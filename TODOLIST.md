@@ -42,6 +42,14 @@
 - [ ] Build benchmark datasets for each task type
 - [ ] Implement model zoo with pre-fine-tuned models
 
+### Structure training platform
+
+- [ ] WP0/WP1a Protenix training contract (`training/`, pinned upstream `85767b8`)
+- [ ] WP1b D0 preprocess: 10K structures into a manifest
+- [ ] WP2 native Protenix training step, single process and 8×A800 DDP
+- [ ] WP4 parameter scaling curve from 368M toward 1B
+- [ ] WP5 FSDP and SFM-Kernel measured on full-model step time
+
 ### Documentation
 
 - [ ] Add Chinese documentation
