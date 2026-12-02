@@ -46,6 +46,26 @@ loss, loss_dict = loss_fn(
 
 `confidence_only` 还要求 `alpha_diffusion` 和 `alpha_distogram` 为 0，与 `Protenix.__init__` 里的断言一致。
 
+## 结构预处理怎么跑
+
+不要从零下载 10K 个 mmCIF 再手写解析。固定 checkout 里的 `DataPipeline.get_data_from_mmcif` 会在导入时加载 torch，并到 `$PROTENIX_ROOT_DIR/common/` 读取 CCD：
+
+- `components.cif`
+- `components.cif.rdkit_mol.pkl`
+- `clusters-by-entity-40.txt` 可选，但训练索引要用
+
+公开 v1 基线 `protenix_base_default_v1.0.0` 对应的数据包版本是 `2024.05.22`。`2026.01.01` 是给 `protenix_base_20250630_v1.0.0` 用的，不要拿来做这条基线。官方说明完整训练包大约 1.5 TB，包含已经做好的 `mmcif_bioassembly/` 和
+
+`indices/weightedPDB_indices_before_2021-09-30_wo_posebusters_resolution_below_9.csv.gz`。
+
+```bash
+export PROTENIX_ROOT_DIR=/path/outside/this/repo
+bash protenix/ref-src/protenix-official/scripts/database/download_protenix_data.sh \
+  --full --version 2024.05.22
+```
+
+`training.data.readiness.inspect_preprocessing` 只检查这些路径和 Python 模块在不在，不会启动下载。索引表读进来之后，用 `read_index_table` 转成清单记录。只有官方包里没有的新结构，才用 `prepare_argv` 调 `scripts/prepare_training_data.py`。
+
 ## 恢复训练和加载预训练权重
 
 这两件事分开保存：
