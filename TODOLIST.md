@@ -53,6 +53,13 @@
 - [ ] WP4 parameter scaling curve from 368M toward 1B
 - [ ] WP5 FSDP and SFM-Kernel measured on full-model step time
 
+### Cell response reference
+
+- [x] Route matrix: CellGemma methods vs Protenix structure training
+- [ ] Quality-weighted mixture sampling, using the matrix's SFT sampling rule
+- [ ] Fixed-model data-fraction runs on the Protenix-v1 baseline
+- [ ] CellGemma inference notes only if a workstation GPU and the Apache-2.0 weights are available
+
 ### Documentation
 
 - [ ] Add Chinese documentation

@@ -214,6 +214,8 @@ Native structure training is a separate package from downstream task heads. The 
 | Phase-1 DDP config | [training/configs/finetuning/phase1_ddp.yaml](training/configs/finetuning/phase1_ddp.yaml) |
 | Pinned Protenix | [protenix/PROTENIX_INDEX.md](protenix/PROTENIX_INDEX.md) |
 | Training map | [protenix/PROTENIX_TRAINING.md](protenix/PROTENIX_TRAINING.md) |
+| CellGemma notes | [cellgemma/CELLGEMMA_INDEX.md](cellgemma/CELLGEMMA_INDEX.md) |
+| Route matrix | [training/BIOMOLECULAR_ROUTE_MATRIX.md](training/BIOMOLECULAR_ROUTE_MATRIX.md) |
 
 Public initialization is `protenix_base_default_v1.0.0` (368.48M, wwPDB cutoff 2021-09-30). Protenix-v2 weights and AlphaFold 3 outputs are refused as teachers or initial checkpoints. Kernel work under `sfm-kernel/` is deferred.
 
@@ -230,6 +232,7 @@ alphafold-notebooks/
 ├── finetuning/          # downstream tasks, task heads, AF3 weight IO
 ├── training/            # structure-training contract (Protenix backend)
 ├── protenix/            # pinned Protenix notes + submodule
+├── cellgemma/           # CellGemma notes; not a structure backend
 ├── sfm-kernel/          # deferred kernel work (WP5)
 ├── alphafold3/          # AF3 notebooks (23) + weight design doc
 ├── alphafold2/          # AF2 notebooks (32) + source/
