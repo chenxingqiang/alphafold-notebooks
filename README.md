@@ -216,8 +216,9 @@ Native structure training is a separate package from downstream task heads. The 
 | Training map | [protenix/PROTENIX_TRAINING.md](protenix/PROTENIX_TRAINING.md) |
 | CellGemma notes | [cellgemma/CELLGEMMA_INDEX.md](cellgemma/CELLGEMMA_INDEX.md) |
 | Route matrix | [training/BIOMOLECULAR_ROUTE_MATRIX.md](training/BIOMOLECULAR_ROUTE_MATRIX.md) |
+| OpenDDE notes | [opendde/OPENDDE_INDEX.md](opendde/OPENDDE_INDEX.md) |
 
-Public initialization is `protenix_base_default_v1.0.0` (368.48M, wwPDB cutoff 2021-09-30). Protenix-v2 weights and AlphaFold 3 outputs are refused as teachers or initial checkpoints. Kernel work under `sfm-kernel/` is deferred.
+Public initialization is `protenix_base_default_v1.0.0` (368.48M, wwPDB cutoff 2021-09-30). Protenix-v2 weights, AlphaFold 3 outputs, and OpenDDE checkpoints are refused as Protenix initializers. OpenDDE-v2 weights use a separate community license. Kernel work under `sfm-kernel/` is deferred.
 
 ```bash
 pytest training/tests
@@ -233,6 +234,7 @@ alphafold-notebooks/
 ├── training/            # structure-training contract (Protenix backend)
 ├── protenix/            # pinned Protenix notes + submodule
 ├── cellgemma/           # CellGemma notes; not a structure backend
+├── opendde/             # OpenDDE notes; not the training engine
 ├── sfm-kernel/          # deferred kernel work (WP5)
 ├── alphafold3/          # AF3 notebooks (23) + weight design doc
 ├── alphafold2/          # AF2 notebooks (32) + source/

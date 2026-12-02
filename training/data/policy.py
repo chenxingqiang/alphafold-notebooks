@@ -74,8 +74,13 @@ def is_approved_baseline(name: str) -> bool:
     return canonicalize_model_name(name) == canonicalize_model_name(APPROVED_BASELINE)
 
 
+def is_opendde_weight(name: str) -> bool:
+    """True for OpenDDE checkpoints. They are a different architecture."""
+    return any("opendde" in token for token in _tokens(name))
+
+
 def validate_weight_source(name: str) -> None:
-    """Reject AlphaFold 3, Protenix-v2, and the 2025 data-refresh checkpoint."""
+    """Reject weights that must not initialize the Protenix baseline."""
     if is_forbidden_model_name(name):
         raise PolicyError(
             f"forbidden weight source {name!r}: AlphaFold 3 outputs and "
@@ -84,6 +89,11 @@ def validate_weight_source(name: str) -> None:
     if is_data_refresh_model(name):
         raise PolicyError(
             f"{name!r} is the 2025-06-30 data refresh, not the 2021-09-30 baseline"
+        )
+    if is_opendde_weight(name):
+        raise PolicyError(
+            f"{name!r} is an OpenDDE checkpoint, not a Protenix initialization "
+            "source. opendde_v2 weights stay under the OpenDDE-v2 Community License"
         )
 
 

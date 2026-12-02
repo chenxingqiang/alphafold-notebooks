@@ -60,6 +60,12 @@
 - [ ] Fixed-model data-fraction runs on the Protenix-v1 baseline
 - [ ] CellGemma inference notes only if a workstation GPU and the Apache-2.0 weights are available
 
+### OpenDDE structure candidate
+
+- [x] Record OpenDDE-v2 as a co-folding and design candidate, not a Protenix replacement
+- [ ] Same-condition structure benchmark against Protenix-v1, with cutoffs recorded
+- [ ] Audit `runner/finetune.py` on one local structure set before any architecture change
+
 ### Documentation
 
 - [ ] Add Chinese documentation
