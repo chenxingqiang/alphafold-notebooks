@@ -110,7 +110,7 @@ def index_row_to_record(
     pdb_id = str(row["pdb_id"])
     assembly_id = str(row.get("assembly_id") or "1")
     chain_2 = str(row["chain_2_id"]).strip()
-    sample_id = f"{pdb_id}_{row_type}_{row['chain_1_id']}"
+    sample_id = f"{pdb_id}_{assembly_id}_{row_type}_{row['chain_1_id']}"
     if chain_2:
         sample_id = f"{sample_id}_{chain_2}"
     record = SampleRecord(
