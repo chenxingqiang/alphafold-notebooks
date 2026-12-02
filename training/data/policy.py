@@ -74,9 +74,23 @@ def is_approved_baseline(name: str) -> bool:
     return canonicalize_model_name(name) == canonicalize_model_name(APPROVED_BASELINE)
 
 
+# Released filenames from OpenDDE docs/supported_models.md. Identity is the
+# leaf name. A parent directory is not evidence, and a renamed ``model.pt``
+# is not opened: these checkpoints are pickled state dicts.
+OPENDDE_CHECKPOINT_STEMS = frozenset(
+    {
+        "opendde",
+        "opendde-abag",
+        "opendde-v2",
+        "opendde-v2-co",
+    }
+)
+
+
 def is_opendde_weight(name: str) -> bool:
-    """True for OpenDDE checkpoints. They are a different architecture."""
-    return any("opendde" in token for token in _tokens(name))
+    """True when the checkpoint filename is a released OpenDDE weight."""
+    stem = canonicalize_model_name(Path(name).stem)
+    return stem in OPENDDE_CHECKPOINT_STEMS or stem.startswith("opendde-v2-")
 
 
 def validate_weight_source(name: str) -> None:

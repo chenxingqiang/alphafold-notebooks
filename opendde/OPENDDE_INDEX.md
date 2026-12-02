@@ -27,3 +27,5 @@ Aureka 于 2026-12-01 发布 OpenDDE 2.0.0。它是 all-atom 共折叠模型，�
 代码、文档和 v1 权重是 Apache-2.0。v2 权重、对 v2 权重的使用，以及由微调、量化、剪枝或合并得到的模型衍生品，适用 OpenDDE-v2 Community License。
 
 内部科研、benchmark 和药物研发不收模型许可费，也不分成。把自己新写的代码、adapter 和训练数据留在自己手里。把 v2 能力做成外部 API、网站或代客计算，属于 External Model Service，要按协议通知并取得授权。本仓库不提供这种服务，也不再分发 v2 权重。
+
+Protenix 初始化只按 checkpoint 文件名拒绝官方权重：`opendde_v2.pt`、`opendde_v2_co.pt`、`opendde.pt`、`opendde_abag.pt`。父目录里出现 opendde 不会误伤 Protenix 文件。改名后的 `model.pt` 不会被打开，这些文件是 pickle，不能靠反序列化猜架构。

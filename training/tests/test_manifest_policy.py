@@ -122,6 +122,8 @@ def test_weight_source_policy_matches_the_model_card():
         validate_weight_source("checkpoints/opendde_v2.pt")
     with pytest.raises(PolicyError, match="OpenDDE"):
         validate_weight_source("opendde_v2_co.pt")
+    validate_weight_source("benchmarks/opendde/protenix_base_default_v1.0.0.pt")
+    validate_weight_source("finetuned.pt")
 
 
 def test_duplicate_sample_ids_and_unknown_nested_fields_are_rejected(tmp_path):
