@@ -1,0 +1,19 @@
+name: protenix_base_default_v1.0.0
+parameter_count: 368480000
+parameter_count_millions: 368.48
+wwpdb_cutoff: "2021-09-30"
+license: Apache-2.0
+weights_redistributable: true
+upstream_commit: 85767b811c40ed46e73a9b39519cf6bfca8701ba
+c_s: 384
+c_z: 128
+c_m: 64
+pairformer_blocks: 48
+template_blocks: 2
+n_cycle: 10
+role: scaling_baseline
+same_size_data_refresh: protenix_base_20250630_v1.0.0
+same_size_data_refresh_cutoff: "2025-06-30"
+refused_init_models:
+  - protenix-v2
+  - alphafold3

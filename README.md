@@ -20,6 +20,8 @@ Fine-tune **AlphaFold 3**, **AlphaFold 2**, **Boltz-1**, and **Boltz-2** on down
 
 This repo is built around a shared `finetuning/` framework. Official AlphaFold 3 **v3.0.4** weights are now a public `.bin.zst` file (no request form). This repo loads that checkpoint, validates all 405 tensors, attaches LoRA, and exports **adapter-only** files so you never redistribute the base weights.
 
+`Trainer` and `AlphaFold3FineTuner` serve downstream task heads and AlphaFold 3 weight IO. The Protenix structure-training contract lives in [`training/`](training/TRAINING_PLATFORM_DESIGN.md).
+
 ### Architecture (fine-tune first)
 
 <p align="center">
@@ -202,19 +204,39 @@ finetuning/
 └── FINETUNING_GUIDE.md
 ```
 
+### Structure training (Protenix contract)
+
+Native structure training is a separate package from downstream task heads. The contract covers the sample manifest, temporal and cluster splits, distillation weights, checkpoint provenance, and a Protenix backend skeleton. It does not run an 8-GPU job in this tree.
+
+| Item | Where |
+|------|--------|
+| Design | [training/TRAINING_PLATFORM_DESIGN.md](training/TRAINING_PLATFORM_DESIGN.md) |
+| Phase-1 DDP config | [training/configs/finetuning/phase1_ddp.yaml](training/configs/finetuning/phase1_ddp.yaml) |
+| Pinned Protenix | [protenix/PROTENIX_INDEX.md](protenix/PROTENIX_INDEX.md) |
+| Training map | [protenix/PROTENIX_TRAINING.md](protenix/PROTENIX_TRAINING.md) |
+
+Public initialization is `protenix_base_default_v1.0.0` (368.48M, wwPDB cutoff 2021-09-30). Protenix-v2 weights and AlphaFold 3 outputs are refused as teachers or initial checkpoints. Kernel work under `sfm-kernel/` is deferred.
+
+```bash
+pytest training/tests
+```
+
 ---
 
 ## Repository layout
 
 ```
 alphafold-notebooks/
-├── finetuning/          # PRIMARY: shared fine-tuning framework
+├── finetuning/          # downstream tasks, task heads, AF3 weight IO
+├── training/            # structure-training contract (Protenix backend)
+├── protenix/            # pinned Protenix notes + submodule
+├── sfm-kernel/          # deferred kernel work (WP5)
 ├── alphafold3/          # AF3 notebooks (23) + weight design doc
 ├── alphafold2/          # AF2 notebooks (32) + source/
 ├── boltz/               # Boltz-1 notebooks (20)
 ├── boltz2/              # Boltz-2 notebooks (10)
 ├── assets/architecture.svg
-└── .gitmodules          # 14 reference submodules
+└── .gitmodules          # reference submodules, including Protenix
 ```
 
 ```bash

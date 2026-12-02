@@ -1,0 +1,51 @@
+rungs:
+  - id: S0
+    model_name: protenix_base_default_v1.0.0
+    c_z: 128
+    c_m: 64
+    c_s: 384
+    pairformer_blocks: 48
+    target_parameters: 368480000
+    official_parameters: 368480000
+    distributed: ddp
+    weight_policy: allowed
+  - id: S1
+    model_name: protenix_width_s1
+    c_z: 192
+    c_m: 64
+    c_s: 384
+    pairformer_blocks: 48
+    target_parameters: 500000000
+    official_parameters: null
+    distributed: ddp_checkpointing
+    weight_policy: allowed
+  - id: S2
+    model_name: protenix_width_s2
+    c_z: 256
+    c_m: 128
+    c_s: 384
+    pairformer_blocks: 48
+    target_parameters: 900000000
+    official_parameters: null
+    distributed: ddp
+    weight_policy: allowed
+  - id: S3
+    model_name: protenix_width_s3
+    c_z: 384
+    c_m: 128
+    c_s: 384
+    pairformer_blocks: 48
+    target_parameters: 2000000000
+    official_parameters: null
+    distributed: fsdp
+    weight_policy: allowed
+  - id: S4
+    model_name: protenix_width_s4
+    c_z: 512
+    c_m: 256
+    c_s: 384
+    pairformer_blocks: 48
+    target_parameters: 8000000000
+    official_parameters: null
+    distributed: fsdp_pair_sharding
+    weight_policy: allowed

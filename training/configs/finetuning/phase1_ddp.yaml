@@ -1,0 +1,34 @@
+shared:
+  gpu_model: 8xA800-80GB
+  num_gpus: 8
+  distributed_strategy: ddp
+  precision: bf16
+  crop_size: 384
+  optimizer_name: adamw
+  learning_rate: 0.0001
+  weight_decay: 0.01
+  ema_decay: 0.999
+  backend: protenix
+  model_name: protenix_base_default_v1.0.0
+  dataset_version: D1
+  seed: 0
+  strategy: full
+  alpha_diffusion: 1.0
+  alpha_distogram: 1.0
+  save_interval: 1000
+  trainable_groups: []
+profiles:
+  finetune:
+    mode: finetune
+    initialize_from_pretrained: pretrained.pt
+    resume_training: null
+    train_manifest: data/manifests/train.jsonl
+    valid_manifest: data/manifests/valid.jsonl
+    output_dir: output/finetune
+  continue_pretrain:
+    mode: continue_pretrain
+    initialize_from_pretrained: pretrained.pt
+    resume_training: null
+    train_manifest: data/manifests/train.jsonl
+    valid_manifest: data/manifests/valid.jsonl
+    output_dir: output/continue
