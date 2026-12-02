@@ -75,7 +75,7 @@ def test_index_row_becomes_a_manifest_record():
         license_id="PDB-CC0",
         structure_path="structures/7xyz.cif",
     )
-    assert record.sample_id == "7xyz_chain_A"
+    assert record.sample_id == "7xyz_1_chain_A"
     assert record.sequence_cluster_id == "cluster_001"
     assert record.structure_group_id == "7xyz_1"
     assert record.release_date == "2020-01-15"
