@@ -74,8 +74,27 @@ def is_approved_baseline(name: str) -> bool:
     return canonicalize_model_name(name) == canonicalize_model_name(APPROVED_BASELINE)
 
 
+# Released filenames from OpenDDE docs/supported_models.md. Identity is the
+# leaf name. A parent directory is not evidence, and a renamed ``model.pt``
+# is not opened: these checkpoints are pickled state dicts.
+OPENDDE_CHECKPOINT_STEMS = frozenset(
+    {
+        "opendde",
+        "opendde-abag",
+        "opendde-v2",
+        "opendde-v2-co",
+    }
+)
+
+
+def is_opendde_weight(name: str) -> bool:
+    """True when the checkpoint filename is a released OpenDDE weight."""
+    stem = canonicalize_model_name(Path(name).stem)
+    return stem in OPENDDE_CHECKPOINT_STEMS or stem.startswith("opendde-v2-")
+
+
 def validate_weight_source(name: str) -> None:
-    """Reject AlphaFold 3, Protenix-v2, and the 2025 data-refresh checkpoint."""
+    """Reject weights that must not initialize the Protenix baseline."""
     if is_forbidden_model_name(name):
         raise PolicyError(
             f"forbidden weight source {name!r}: AlphaFold 3 outputs and "
@@ -84,6 +103,11 @@ def validate_weight_source(name: str) -> None:
     if is_data_refresh_model(name):
         raise PolicyError(
             f"{name!r} is the 2025-06-30 data refresh, not the 2021-09-30 baseline"
+        )
+    if is_opendde_weight(name):
+        raise PolicyError(
+            f"{name!r} is an OpenDDE checkpoint, not a Protenix initialization "
+            "source. opendde_v2 weights stay under the OpenDDE-v2 Community License"
         )
 
 

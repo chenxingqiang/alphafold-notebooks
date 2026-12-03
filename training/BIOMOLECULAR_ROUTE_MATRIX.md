@@ -12,7 +12,7 @@ CellGemma 和 Protenix 是相邻的生物学基础模型，不是同一个后端
 | 细胞响应 | 单细胞转录状态 | top 1,000 基因的 cell sentence，加上药物 SMILES 或基因/细胞因子描述 | 相对群体平均响应的残差 DEG，再由数据集自己的 decoder 变成连续表达 | 本文件和 `cellgemma/`，没有训练后端 |
 | 结构基线的放大 | 同一套结构模型 | 固定或放大的结构数据 | 同一套结构指标 | `training/configs/scaling/ladder.yaml`，S0 是 368.48M 的公开 v1 |
 
-14B 仍然不是当前集群上的训练目标。S0 到 S2 先用 Protenix-v1 的宽度阶梯验证数据和计算，再谈更大的结构模型。
+14B 仍然不是当前集群上的训练目标。S0 到 S2 先用 Protenix-v1 的宽度阶梯验证数据和计算，再谈更大的结构模型。OpenDDE-v2 是另一个 1B 的 all-atom 共折叠和设计候选，事实和许可见 [opendde/OPENDDE_INDEX.md](../opendde/OPENDDE_INDEX.md)。它不替换 `training/` 的训练引擎。
 
 ## 可复用、不可照搬
 
@@ -47,3 +47,18 @@ CellGemma 和 Protenix 是相邻的生物学基础模型，不是同一个后端
 5. 计算：记下累计 FLOPs、样本数、step time、峰值显存、验证损失，以及序列簇外、复合物和配体结合的结构指标。
 
 CellGemma 已经做了第 1 类和第 2 类里的扰动覆盖实验，没有做第 4 类的参数阶梯。所以它证明的是数据 scaling 的做法，不是 8B 或 14B 结构模型一定更好。
+
+## OpenDDE-v2 放在哪一层
+
+OpenDDE-v2 和 Protenix 都是 all-atom 共折叠，不是 CellGemma 那种转录响应模型。官方 `docs/supported_models.md` 写明 v2 有 1,021,060,914 个参数，`c_s = c_z = 512`，diffusion pair 宽度 256，wwPDB cutoff 是 2025-06-30。v1 是 655,791,538 个参数，cutoff 是 2021-09-30，代码和 v1 权重是 Apache-2.0。v2 权重 `opendde_v2.pt` 和设计用的 `opendde_v2_co.pt` 适用 OpenDDE-v2 Community License。
+
+| 用途 | 用谁 | 原因 |
+| --- | --- | --- |
+| 可扩展的结构训练、断点、数据清单 | Protenix 上游加本仓库 `training/` | OpenDDE 公开的 `runner/finetune.py` 只有单设备的 `diffusion` 和 `all` 两种范围，默认 distogram 权重 0.03，保存的是推理用权重，不是 optimizer、EMA 和 sampler 的完整恢复 |
+| 距离约束共折叠和 binder 骨架设计的对照 | OpenDDE-v2，单独评测 | `distance_constraint` 只在 v2 的 `constraint_embedder` 里。设计位点用 `X` 掩码，序列还要外部 inverse folding。这不是把 Gemma 或 Protenix 换成它 |
+| 细胞扰动、甲基化 | CellGemma 那条线 | OpenDDE 不预测基因表达或甲基化 |
+| 对外 API、网站或代客建模 | 先不要用 v2 权重 | Community License 把这类用途算作 External Model Service，需要和 Aureka 的书面协议或临时授权 |
+
+外部排行榜上的 DockQ 和设计通过率还没有在本仓库重跑。v2 的训练截止比 Protenix-v1 的 2021-09-30 晚，排名不能单独当成架构优势。抗体界面几何好，也不等于结合特异性或亲和力。
+
+下一步是同一测试集上的结构预测对照，以及把 OpenDDE 的微调限制记在评测说明里。不在这里新建一套 1B 训练工程，也不把 v2 权重合进 Protenix 的初始化。
