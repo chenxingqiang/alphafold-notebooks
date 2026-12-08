@@ -25,7 +25,7 @@ CellGemma 和 Protenix 是相邻的生物学基础模型，不是同一个后端
 | Continued pre-training，再做扰动 SFT | 训练阶段的命名可复用，现在还不能跑起来 | 配置里已有 `continue_pretrain` 和 `finetune` 两个模式名。它们只决定初始化方式。`build_train_step_kwargs` 传给 Protenix 的 `mode` 始终是 `"train"`，默认 backend 也不构造全模型。按这两行配置不会跑完两阶段训练 |
 | 共享表示，每个 assay 一个小 decoder | 训练方法可复用 | 对应 `finetuning/` 的任务头和评测适配。结构主干只有一个，不同任务不共用一个输出标定 |
 | 按数据质量和任务重要性改变采样倍数，而不是均匀乱抽 | 训练方法可复用 | `sample_quality_weighted` 按置信度分组抽样。缺置信度的蒸馏样本权重为 0。倍数仍是实验变量 |
-| 固定架构，数据抽 5%、10%、25%、100%，并分开记录扰动覆盖和 cell line 覆盖 | 实验设计可复用 | 结构实验同样固定 368M，再切数据比例、分辨率、家族覆盖。这是数据 scaling，不是参数 scaling |
+| 固定架构，数据抽 5%、10%、25%、100%，并分开记录扰动覆盖和 cell line 覆盖 | 实验设计可复用 | `nested_data_fraction` 用同一洗牌按 `structure_group_id` 取整组前缀。这是数据 scaling，不是参数 scaling |
 | 8B / 4.5B 的 Gemma 4 堆叠、sliding window、PLE | 架构不复用 | 不把 decoder-only 语言模型换成 Protenix 的 Pairformer |
 | 官方 CPT/SFT 训练代码 | 不能当作已公开的训练框架 | Code availability 只列出推理代码、权重、tokenizer 和 decoder。训练循环仍以本仓库的 `training/` 和 Protenix 上游为准 |
 
