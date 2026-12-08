@@ -56,8 +56,9 @@
 ### Cell response reference
 
 - [x] Route matrix: CellGemma methods vs Protenix structure training
-- [ ] Quality-weighted mixture sampling, using the matrix's SFT sampling rule
-- [ ] Fixed-model data-fraction runs on the Protenix-v1 baseline
+- [x] Quality-weighted mixture sampling, using the matrix's SFT sampling rule
+- [x] Fixed-model data-fraction subsets on the Protenix-v1 baseline; runs still need data and GPUs
+- [x] Same-condition cutoff check for Protenix-v1, OpenDDE-v1, and OpenDDE-v2
 - [ ] CellGemma inference notes only if a workstation GPU and the Apache-2.0 weights are available
 
 ### OpenDDE structure candidate
